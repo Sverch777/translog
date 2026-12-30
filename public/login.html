@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вхід - TransLog</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo">Trans<span>Log</span></a>
+    <button class="burger">&#9776;</button>
+    <nav></nav>
+  </div>
+</header>
+<main>
+  <div class="card auth-box">
+    <h2>Вхід до системи</h2>
+    <form id="loginForm">
+      <label>Логін</label>
+      <input id="login" required autocomplete="username">
+      <label style="margin-top:10px">Пароль</label>
+      <input id="password" type="password" required autocomplete="current-password">
+      <div id="msg" class="msg"></div>
+      <button class="btn">Увійти</button>
+    </form>
+    <p class="hint">Немає акаунту? <a href="/register.html">Зареєструватися</a></p>
+  </div>
+</main>
+<script src="/js/common.js"></script>
+<script>
+  initHeader();
+  document.getElementById('loginForm').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const u = await api('/auth/login', 'POST', {
+        login: document.getElementById('login').value,
+        password: document.getElementById('password').value
+      });
+      location.href = homeFor(u.role);
+    } catch (err) {
+      showMsg(document.getElementById('msg'), err.message);
+    }
+  };
+</script>
+</body>
+</html>

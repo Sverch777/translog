@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Диспетчер - TransLog</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo">Trans<span>Log</span></a>
+    <button class="burger">&#9776;</button>
+    <nav></nav>
+  </div>
+</header>
+<main>
+  <h1>Панель диспетчера</h1>
+  <div class="tabs">
+    <button class="active" data-tab="tabOrders">Заявки</button>
+    <button data-tab="tabDrivers">Водії</button>
+    <button data-tab="tabVehicles">Транспорт</button>
+    <button data-tab="tabWh">Склади</button>
+    <button data-tab="tabStats">Статистика</button>
+  </div>
+
+  <div class="tab active" id="tabOrders">
+    <div class="toolbar">
+      <input id="q" placeholder="Пошук: трек, клієнт, місто">
+      <select id="fStatus"></select>
+      <span id="ordersCount" class="hint"></span>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Трек</th><th>Дата</th><th>Клієнт</th><th>Маршрут</th><th>Вага</th><th>Вартість</th><th>Склад</th><th>Водій</th><th>Статус</th><th></th></tr></thead>
+      <tbody id="orderRows"></tbody>
+    </table></div>
+  </div>
+
+  <div class="tab" id="tabDrivers">
+    <div class="table-wrap"><table>
+      <thead><tr><th>ПІБ</th><th>Телефон</th><th>Посвідчення</th><th>Автомобіль</th><th>Стан авто</th><th>Активних заявок</th></tr></thead>
+      <tbody id="driverRows"></tbody>
+    </table></div>
+  </div>
+
+  <div class="tab" id="tabVehicles">
+    <div class="table-wrap"><table>
+      <thead><tr><th>Номер</th><th>Модель</th><th>Вантажопідйомність</th><th>Водій</th><th>Стан</th></tr></thead>
+      <tbody id="vehicleRows"></tbody>
+    </table></div>
+  </div>
+
+  <div class="tab" id="tabWh">
+    <div class="table-wrap"><table>
+      <thead><tr><th>Назва</th><th>Місто</th><th>Адреса</th><th>Зайнято / місткість</th></tr></thead>
+      <tbody id="whRows"></tbody>
+    </table></div>
+  </div>
+
+  <div class="tab" id="tabStats">
+    <div class="stats">
+      <div class="stat"><div class="v" id="sOrders">0</div><div class="l">Всього заявок</div></div>
+      <div class="stat"><div class="v" id="sActive">0</div><div class="l">В роботі зараз</div></div>
+      <div class="stat"><div class="v" id="sIncome">0</div><div class="l">Дохід (доставлені)</div></div>
+      <div class="stat"><div class="v" id="sDays">0</div><div class="l">Середній час доставки</div></div>
+    </div>
+    <div class="charts">
+      <div class="chart-box"><h3>Кількість заявок по місяцях</h3><canvas id="chMonth"></canvas></div>
+      <div class="chart-box"><h3>Заявки за статусами</h3><canvas id="chStatus"></canvas></div>
+      <div class="chart-box"><h3>Дохід по місяцях</h3><canvas id="chIncome"></canvas></div>
+      <div class="chart-box"><h3>Популярні напрямки</h3><canvas id="chCity"></canvas></div>
+    </div>
+  </div>
+</main>
+
+<div class="modal" id="assignModal">
+  <div class="card">
+    <h2>Обробка заявки</h2>
+    <p id="mTitle"></p>
+    <label>Склад</label><select id="mWarehouse"></select>
+    <label style="margin-top:10px">Водій</label><select id="mDriver"></select>
+    <label style="margin-top:10px">Статус</label><select id="mStatus"></select>
+    <label style="margin-top:10px">Коментар</label><input id="mComment">
+    <div id="mMsg" class="msg"></div>
+    <div class="modal-actions">
+      <button class="btn btn-light" onclick="closeModal()">Закрити</button>
+      <button class="btn" onclick="saveAssign()">Зберегти</button>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/chart.js/chart.umd.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/panel.js"></script>
+<script>initPanel(['manager', 'admin']);</script>
+</body>
+</html>

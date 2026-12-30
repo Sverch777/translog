@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Заявка - TransLog</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo">Trans<span>Log</span></a>
+    <button class="burger">&#9776;</button>
+    <nav></nav>
+  </div>
+</header>
+<main>
+  <a href="javascript:history.back()">← Назад</a>
+  <h1 id="title">Заявка</h1>
+  <div id="msg" class="msg"></div>
+  <div class="details">
+    <div class="card" id="info"></div>
+    <div class="card">
+      <h2>Історія</h2>
+      <ul class="timeline" id="history"></ul>
+    </div>
+  </div>
+</main>
+<script src="/js/common.js"></script>
+<script>
+  const id = new URLSearchParams(location.search).get('id');
+  const msg = document.getElementById('msg');
+
+  function row(name, val) {
+    return `<div class="info-row"><span>${name}</span><span>${val}</span></div>`;
+  }
+
+  async function load() {
+    let o;
+    try {
+      o = await api('/orders/' + id);
+    } catch (err) {
+      showMsg(msg, err.message);
+      return;
+    }
+    document.getElementById('title').textContent = 'Заявка ' + o.track;
+    let html = '<h2>Інформація</h2>' +
+      row('Статус', statusLabel(o.status)) +
+      row('Маршрут', `${esc(o.from_city)} → ${esc(o.to_city)}`) +
+      row('Відстань', o.distance + ' км') +
+      row('Вантаж', esc(o.cargo) || '-') +
+      row('Вага / обʼєм', `${o.weight} кг / ${o.volume} м³`) +
+      row('Вартість', money(o.price)) +
+      row('Отримувач', `${esc(o.receiver_name)}, ${esc(o.receiver_phone)}`) +
+      row('Склад', esc(o.warehouse_name) || 'не призначено') +
+      row('Водій', o.driver_name ? `${esc(o.driver_name)} (${esc(o.plate)})` : 'не призначено') +
+      row('Створено', fmtDate(o.created_at)) +
+      row('Доставлено', fmtDate(o.delivered_at));
+    if (currentUser.role !== 'client') html += row('Клієнт', `${esc(o.client_name)}, ${esc(o.client_phone)}`);
+
+    // кнопки дій залежно від ролі
+    let actions = '';
+    if (currentUser.role === 'client' && o.status === 'new') {
+      actions = '<button class="btn btn-danger" data-st="cancelled">Скасувати заявку</button>';
+    }
+    if (currentUser.role === 'driver') {
+      if (o.status === 'in_warehouse' || o.status === 'accepted') actions = '<button class="btn" data-st="in_transit">Забрав вантаж, виїжджаю</button>';
+      if (o.status === 'in_transit') actions = '<button class="btn btn-accent" data-st="delivered">Доставлено</button>';
+    }
+    if (actions) html += `<div style="margin-top:16px">${actions}</div>`;
+    document.getElementById('info').innerHTML = html;
+
+    document.querySelectorAll('[data-st]').forEach(b => {
+      b.onclick = async () => {
+        if (!confirm('Підтвердити зміну статусу?')) return;
+        try {
+          await api(`/orders/${id}/status`, 'PATCH', { status: b.dataset.st });
+          load();
+        } catch (err) { showMsg(msg, err.message); }
+      };
+    });
+
+    document.getElementById('history').innerHTML = o.history.map(h =>
+      `<li>${STATUS_NAMES[h.status]}<small>${fmtDate(h.created_at)}${h.user_name ? ' · ' + esc(h.user_name) : ''}</small>${esc(h.comment)}</li>`
+    ).join('');
+  }
+
+  initHeader(['client', 'manager', 'admin', 'driver']).then(u => { if (u) load(); });
+</script>
+</body>
+</html>

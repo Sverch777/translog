@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TransLog - вантажні перевезення</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo">Trans<span>Log</span></a>
+    <button class="burger">&#9776;</button>
+    <nav></nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <h1>Доставка вантажів по Україні</h1>
+      <p>Логістична компанія TransLog перевозить вантажі між містами України.
+        Власні склади у Вінниці, Києві, Львові та Одесі. Оформіть заявку онлайн
+        і слідкуйте за відправленням по трек-номеру.</p>
+      <a href="/register.html" class="btn btn-accent">Оформити доставку</a>
+    </div>
+    <div class="track-box">
+      <h2>Відстежити вантаж</h2>
+      <form id="trackForm">
+        <input id="trackInput" placeholder="Номер, наприклад TL123456789" required>
+        <button class="btn">Знайти</button>
+      </form>
+      <div id="trackMsg" class="msg"></div>
+      <div id="trackResult"></div>
+    </div>
+  </div>
+</section>
+
+<main>
+  <div class="features">
+    <div class="feature"><b>12 міст</b><p>Доставляємо між обласними центрами, далі розширюємо мережу</p></div>
+    <div class="feature"><b>4 склади</b><p>Можна залишити вантаж на зберігання до відправки</p></div>
+    <div class="feature"><b>До 6 тонн</b><p>Бусики та вантажівки під різні обʼєми</p></div>
+    <div class="feature"><b>Онлайн статус</b><p>Кожна зміна статусу видна в кабінеті та по трек-номеру</p></div>
+  </div>
+
+  <div class="card" id="calc">
+    <h2>Калькулятор вартості</h2>
+    <form id="calcForm" class="form-grid">
+      <div><label>Звідки</label><select id="cFrom"></select></div>
+      <div><label>Куди</label><select id="cTo"></select></div>
+      <div><label>Вага, кг</label><input id="cWeight" type="number" min="0.1" step="0.1" value="10" required></div>
+      <div><label>Обʼєм, м³</label><input id="cVolume" type="number" min="0" step="0.1" value="0.1"></div>
+      <div class="full"><button class="btn">Розрахувати</button></div>
+    </form>
+    <div id="calcMsg" class="msg"></div>
+    <div id="calcResult" class="calc-result"></div>
+  </div>
+</main>
+
+<footer>© 2026 TransLog. Курсова робота з дисципліни «Веб-технології», ВНТУ</footer>
+
+<script src="/js/common.js"></script>
+<script>
+  initHeader();
+
+  // відстеження
+  document.getElementById('trackForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('trackMsg');
+    const out = document.getElementById('trackResult');
+    msg.className = 'msg';
+    out.innerHTML = '';
+    try {
+      const t = await api('/track/' + encodeURIComponent(document.getElementById('trackInput').value));
+      out.innerHTML = `
+        <p><b>${t.track}</b>: ${esc(t.from_city)} → ${esc(t.to_city)}, ${t.weight} кг<br>
+        Статус: ${statusLabel(t.status)}</p>
+        <ul class="timeline">${t.history.map(h =>
+          `<li>${STATUS_NAMES[h.status]}<small>${fmtDate(h.created_at)} ${esc(h.comment)}</small></li>`).join('')}
+        </ul>`;
+    } catch (err) {
+      showMsg(msg, err.message);
+    }
+  };
+
+  // калькулятор
+  const cFrom = document.getElementById('cFrom'), cTo = document.getElementById('cTo');
+  fillCities(cFrom, cTo).then(() => { cTo.value = 'Київ'; });
+  document.getElementById('calcForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('calcMsg');
+    msg.className = 'msg';
+    try {
+      const q = new URLSearchParams({ from: cFrom.value, to: cTo.value,
+        weight: document.getElementById('cWeight').value, volume: document.getElementById('cVolume').value });
+      const r = await api('/calc?' + q);
+      document.getElementById('calcResult').innerHTML =
+        `Відстань ≈ ${r.distance} км. Орієнтовна вартість: <b>${money(r.price)}</b>`;
+    } catch (err) {
+      showMsg(msg, err.message);
+    }
+  };
+</script>
+</body>
+</html>

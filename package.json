@@ -1,0 +1,23 @@
+{
+  "name": "translog",
+  "version": "1.0.0",
+  "description": "Автоматизована система логістичного підприємства (курсова робота, Веб-технології)",
+  "main": "server.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/"
+  },
+  "keywords": [],
+  "author": "Явний Б., Андрусяк О., Дорощук В.",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "chart.js": "^4.6.2",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0"
+  }
+}

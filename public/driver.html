@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кабінет водія - TransLog</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo">Trans<span>Log</span></a>
+    <button class="burger">&#9776;</button>
+    <nav></nav>
+  </div>
+</header>
+<main>
+  <h1>Мої рейси</h1>
+  <div class="toolbar">
+    <select id="fStatus">
+      <option value="">Усі</option>
+      <option value="in_warehouse">Очікують відправки</option>
+      <option value="in_transit">В дорозі</option>
+      <option value="delivered">Доставлені</option>
+    </select>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Трек</th><th>Маршрут</th><th>Вантаж</th><th>Вага</th><th>Отримувач</th><th>Статус</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+<script src="/js/common.js"></script>
+<script>
+  async function load() {
+    const list = await api('/orders?status=' + document.getElementById('fStatus').value);
+    document.getElementById('rows').innerHTML = list.length ? list.map(o => `<tr>
+      <td><b>${o.track}</b></td>
+      <td>${esc(o.from_city)} → ${esc(o.to_city)}</td>
+      <td>${esc(o.cargo)}</td>
+      <td class="num">${o.weight} кг</td>
+      <td>${esc(o.receiver_name)}<br><small>${esc(o.receiver_phone)}</small></td>
+      <td>${statusLabel(o.status)}</td>
+      <td><a class="btn btn-light btn-sm" href="/order.html?id=${o.id}">Відкрити</a></td>
+    </tr>`).join('') : '<tr><td colspan="7">Рейсів немає</td></tr>';
+  }
+  document.getElementById('fStatus').onchange = load;
+  initHeader(['driver']).then(u => { if (u) load(); });
+</script>
+</body>
+</html>

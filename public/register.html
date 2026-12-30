@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Реєстрація - TransLog</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo">Trans<span>Log</span></a>
+    <button class="burger">&#9776;</button>
+    <nav></nav>
+  </div>
+</header>
+<main>
+  <div class="card auth-box">
+    <h2>Реєстрація клієнта</h2>
+    <form id="regForm">
+      <label>ПІБ або назва компанії *</label>
+      <input id="full_name" required>
+      <label style="margin-top:10px">Телефон</label>
+      <input id="phone" placeholder="+380...">
+      <label style="margin-top:10px">Логін *</label>
+      <input id="login" required>
+      <label style="margin-top:10px">Пароль * (мінімум 6 символів)</label>
+      <input id="password" type="password" required minlength="6">
+      <div id="msg" class="msg"></div>
+      <button class="btn btn-accent">Зареєструватися</button>
+    </form>
+    <p class="hint">Вже є акаунт? <a href="/login.html">Увійти</a></p>
+  </div>
+</main>
+<script src="/js/common.js"></script>
+<script>
+  initHeader();
+  document.getElementById('regForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const val = id => document.getElementById(id).value.trim();
+    try {
+      await api('/auth/register', 'POST', {
+        full_name: val('full_name'), phone: val('phone'), login: val('login'),
+        password: document.getElementById('password').value
+      });
+      location.href = '/client.html';
+    } catch (err) {
+      showMsg(document.getElementById('msg'), err.message);
+    }
+  };
+</script>
+</body>
+</html>

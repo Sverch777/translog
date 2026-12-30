@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кабінет клієнта - TransLog</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo">Trans<span>Log</span></a>
+    <button class="burger">&#9776;</button>
+    <nav></nav>
+  </div>
+</header>
+<main>
+  <h1>Мої відправлення</h1>
+  <div class="tabs">
+    <button class="active" data-tab="tabList">Список заявок</button>
+    <button data-tab="tabNew">Нова заявка</button>
+  </div>
+
+  <div class="tab active" id="tabList">
+    <div class="toolbar">
+      <input id="q" placeholder="Пошук: трек, отримувач, місто">
+      <select id="fStatus"><option value="">Усі статуси</option></select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Трек-номер</th><th>Дата</th><th>Маршрут</th><th>Отримувач</th><th>Вага</th><th>Вартість</th><th>Статус</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="tab" id="tabNew">
+    <div class="card">
+      <h2>Оформлення доставки</h2>
+      <form id="orderForm" class="form-grid">
+        <div><label>Місто відправлення</label><select id="from_city"></select></div>
+        <div><label>Місто призначення</label><select id="to_city"></select></div>
+        <div><label>Отримувач (ПІБ) *</label><input id="receiver_name" required></div>
+        <div><label>Телефон отримувача *</label><input id="receiver_phone" placeholder="+380..." required></div>
+        <div class="full"><label>Опис вантажу</label><input id="cargo" placeholder="Що веземо"></div>
+        <div><label>Вага, кг *</label><input id="weight" type="number" min="0.1" step="0.1" required></div>
+        <div><label>Обʼєм, м³</label><input id="volume" type="number" min="0" step="0.1" value="0"></div>
+        <div class="full"><span id="preview" class="hint"></span></div>
+        <div class="full"><button class="btn btn-accent">Створити заявку</button></div>
+      </form>
+      <div id="msg" class="msg"></div>
+    </div>
+  </div>
+</main>
+<script src="/js/common.js"></script>
+<script>
+  const rows = document.getElementById('rows');
+  const fStatus = document.getElementById('fStatus');
+  fStatus.innerHTML += Object.entries(STATUS_NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+
+  async function loadOrders() {
+    const q = new URLSearchParams({ q: document.getElementById('q').value, status: fStatus.value });
+    const list = await api('/orders?' + q);
+    if (!list.length) {
+      rows.innerHTML = '<tr><td colspan="8">Заявок поки немає</td></tr>';
+      return;
+    }
+    rows.innerHTML = list.map(o => `<tr>
+      <td><b>${o.track}</b></td>
+      <td>${fmtDate(o.created_at)}</td>
+      <td>${esc(o.from_city)} → ${esc(o.to_city)}</td>
+      <td>${esc(o.receiver_name)}</td>
+      <td class="num">${o.weight} кг</td>
+      <td class="num">${money(o.price)}</td>
+      <td>${statusLabel(o.status)}</td>
+      <td><a class="btn btn-light btn-sm" href="/order.html?id=${o.id}">Деталі</a></td>
+    </tr>`).join('');
+  }
+
+  // попередній розрахунок ціни під час заповнення
+  async function preview() {
+    const w = document.getElementById('weight').value;
+    if (!(w > 0)) { document.getElementById('preview').textContent = ''; return; }
+    const q = new URLSearchParams({ from: from_city.value, to: to_city.value, weight: w, volume: document.getElementById('volume').value });
+    const r = await api('/calc?' + q).catch(() => null);
+    if (r) document.getElementById('preview').textContent = `Відстань ≈ ${r.distance} км, вартість ≈ ${money(r.price)}`;
+  }
+
+  initHeader(['client']).then(u => {
+    if (!u) return;
+    initTabs();
+    loadOrders();
+    fillCities(from_city, to_city).then(() => { from_city.value = 'Вінниця'; to_city.value = 'Київ'; });
+  });
+
+  document.getElementById('q').oninput = loadOrders;
+  fStatus.onchange = loadOrders;
+  ['from_city', 'to_city', 'weight', 'volume'].forEach(id => document.getElementById(id).addEventListener('change', preview));
+
+  document.getElementById('orderForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const v = id => document.getElementById(id).value;
+    const msg = document.getElementById('msg');
+    try {
+      const r = await api('/orders', 'POST', {
+        from_city: v('from_city'), to_city: v('to_city'), receiver_name: v('receiver_name'),
+        receiver_phone: v('receiver_phone'), cargo: v('cargo'), weight: v('weight'), volume: v('volume')
+      });
+      showMsg(msg, `Заявку створено! Трек-номер: ${r.track}, вартість ${money(r.price)}`, 'ok');
+      e.target.reset();
+      loadOrders();
+    } catch (err) {
+      showMsg(msg, err.message);
+    }
+  };
+</script>
+</body>
+</html>
